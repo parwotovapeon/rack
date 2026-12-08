@@ -46,7 +46,7 @@ input[type=number]{width:96px;padding:6px;border:1px solid var(--line);border-ra
 .non{font-size:13px;color:var(--mute);margin-top:12px}
 </style></head><body><div class="wrap">
 <header><div><h1>Monitoring Kapasitas Rak</h1><div class="sub" id="meta"></div></div>
-<div><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden><button class="btn" onclick="live()">Muat ulang dari Google Sheets</button> <button class="btn" onclick="f.click()">Unggah manual</button><div class="sub" id="src" style="text-align:right;margin-top:4px"></div></div></header>
+<div><button class="btn" onclick="live()">Muat ulang dari Google Sheets</button><div class="sub" id="src" style="text-align:right;margin-top:4px"></div></div></header>
 <div class="bar"><div class="tabs" id="tabs"></div>
 <label>Kapasitas per lokasi (pcs)<input type="number" id="cap" value="4000" min="1"></label>
 <label>Sedikit jika di bawah (%)<input type="number" id="lo" value="25" min="1" max="99"></label>
@@ -95,10 +95,9 @@ function det(){const s=S[sel],d=$('det');if(!s){d.style.display='none';return}d.
 d.innerHTML=`<b>${s.c}</b> — rak ${s.rk}, level ${s.lv}, kolom ${s.cl} · <b style="color:var(${CL[k]})">${NM[k]}</b> · ${fm(s.q)} pcs (${Math.round(s.q/$('cap').value*100)}% kapasitas) · ${e.length} produk${e.length>+$('mx').value?` · <b style="color:#b38600">terlalu padat (ideal maks ${$('mx').value} item)</b>`:''}<table>${e.slice(0,15).map(([p,q])=>`<tr><td>${p}</td><td>${fm(q)}</td></tr>`).join('')}</table>${e.length>15?`<div class="sub">+ ${e.length-15} produk lainnya</div>`:''}`}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t){sel=t.dataset.k;draw();$('det').scrollIntoView({block:'nearest'})}});
 ['cap','lo','hi','mx'].forEach(i=>$(i).oninput=draw);
-$('f').onchange=async e=>{try{const wb=XLSX.read(await e.target.files[0].arrayBuffer()),j=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-const r=j.filter(x=>x.Location).map(x=>[String(x.Location).trim(),String(x.Product||''),+x['Inventoried Quantity']||0]);if(!r.length)throw 0;rows=r;sel=null;draw()}catch(_){alert('File tidak terbaca. Pastikan kolom Location, Product, Inventoried Quantity ada.')}};
+
 const SHEET='1ZWIP0O75eCA2TswBjaJcn4C_wtbx4WH84URhYD846Co',TAB='Stock by Location';
 const conv=j=>j.filter(x=>x.Location).map(x=>[String(x.Location).trim(),String(x.Product||''),+String(x['Inventoried Quantity']).replace(/,/g,'')||0]);
-async function live(){$('src').textContent='Mengambil data...';try{const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(TAB)}`);if(!r.ok)throw 0;const wb=XLSX.read(await r.text(),{type:'string'}),d=conv(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]));if(!d.length)throw 0;rows=d;sel=null;draw();$('src').textContent='Live dari Google Sheets · '+new Date().toLocaleTimeString('id-ID')}catch(_){$('src').textContent=rows.length?'Data terakhir berhasil dimuat — pembaruan gagal':'Gagal mengambil data dari Google Sheets. Pastikan spreadsheet bisa dibuka lewat link, lalu klik Muat ulang.'}}
+async function live(){$('src').textContent='Mengambil data...';try{const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(TAB)}`);if(!r.ok)throw 0;const wb=XLSX.read(await r.text(),{type:'string',raw:true}),j=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]),d=conv(j);if(!d.length)throw 0;rows=d;sel=null;draw();const ts=j.map(x=>String(x['Sync Timestamp']||'')).sort().pop();$('src').textContent='Live dari Google Sheets · data per '+(ts||'-')}catch(_){$('src').textContent=rows.length?'Data terakhir berhasil dimuat — pembaruan gagal':'Gagal mengambil data dari Google Sheets. Pastikan spreadsheet bisa dibuka lewat link, lalu klik Muat ulang.'}}
 draw();live();setInterval(live,300000);
 </script></body></html>
